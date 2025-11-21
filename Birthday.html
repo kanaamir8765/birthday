@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy Birthday — Starry Night</title>
+  <style>
+    :root{--bg1:#031124;--bg2:#081b2b;--accent:#ffd6e8;--moon:#fff3d9}
+    html,body{height:100%;margin:0}
+    body{
+      background: radial-gradient(circle at 20% 10%, #07213a 0%, var(--bg1) 30%, var(--bg2) 100%);
+      overflow:hidden;font-family: 'Segoe UI', Roboto, Arial, sans-serif;color:white;
+      display:flex;align-items:center;justify-content:center;cursor:pointer
+    }
+    .scene{position:relative;width:100%;height:100vh}
+    .moon{position:absolute;right:12%;top:8%;width:140px;height:140px;border-radius:50%;background:var(--moon);box-shadow:0 0 60px rgba(255,240,200,0.12);filter:blur(0.3px);opacity:0.95}
+    .moon::after{content:'';position:absolute;left:22px;top:26px;width:40px;height:40px;border-radius:50%;background:rgba(3,17,36,0.18)}
+    canvas{position:absolute;inset:0;display:block}
+    .center{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);text-align:center}
+    h1{font-size:2.2rem;margin:0 0 10px 0;color:var(--accent);text-shadow:0 6px 18px rgba(0,0,0,0.6)}
+    p{margin:0;opacity:0.9}
+    .message{position:fixed;left:50%;top:65%;transform:translateX(-50%);background:linear-gradient(90deg,rgba(255,214,230,0.06),rgba(255,246,240,0.04));padding:18px 28px;border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,0.5);opacity:0;transition:all 1s}
+    .heart{font-size:4rem;color:#ff7aa2;text-shadow:0 6px 20px rgba(255,122,162,0.18);transform:scale(0.6);opacity:0}
+    .btn{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.08);background:transparent;color:#fff;font-weight:600}
+    @media (max-width:600px){h1{font-size:1.6rem}.moon{width:100px;height:100px;right:6%;top:6%}}
+    /* small twinkle */
+    .twinkle{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;opacity:0.9;box-shadow:0 0 12px rgba(255,255,255,0.9)}
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <canvas id="stars"></canvas>
+    <div class="moon" aria-hidden="true"></div>
+    <div class="center">
+      <h1>Under the Starry Night 🌙</h1>
+      <p>Tap the screen to play the song and reveal a message</p>
+      <div style="height:20px"></div>
+      <button class="btn" id="playBtn">Play Surprise</button>
+    </div>
+    <div id="reveal" class="message" role="status">
+      <div class="heart" id="heart">❤️</div>
+      <div style="height:10px"></div>
+      <div id="text" style="font-size:1.1rem;font-weight:700;color:var(--accent)">Happy Birthday — I love you so much 💫</div>
+    </div>
+  </div>  <!-- Audio: replace REPLACE_BASE64_HERE with your full Base64 string if not already embedded --><audio id="song" src="HB2.mp3"></audio>
+
+  <script>
+    // Canvas stars
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = innerWidth;
+    let h = canvas.height = innerHeight;
+
+    window.addEventListener('resize', ()=>{w=canvas.width=innerWidth;h=canvas.height=innerHeight;initStars();});
+
+    let stars = [];
+    function Star(x,y,z,s){this.x=x;this.y=y;this.z=z;this.s=s}
+    function initStars(){stars=[];for(let i=0;i<250;i++){stars.push(new Star(Math.random()*w,Math.random()*h,Math.random()*1.2,Math.random()*1.2+0.2));}}
+    function draw(){ctx.clearRect(0,0,w,h);for(let i=0;i<stars.length;i++){const s=stars[i];const alpha=0.6+Math.sin(Date.now()/1000 + i)%1*0.4;ctx.beginPath();ctx.fillStyle='rgba(255,255,255,'+ (0.6*s.s*alpha) +')';ctx.arc(s.x,s.y,s.s*1.6,0,Math.PI*2);ctx.fill();}requestAnimationFrame(draw);}    
+    initStars();draw();
+
+    // Shooting stars occasionally
+    function shoot(){const x= Math.random()*w;const y=Math.random()*h*0.6;const len=120+Math.random()*200;let i=0;const id=setInterval(()=>{ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+i*5,y+i*2);ctx.lineTo(x+i*5+len,y+i*2+len*0.2);ctx.stroke();i++;if(i>10){clearInterval(id);} },30)}
+    setInterval(()=>{if(Math.random()<0.25)shoot();},2000);
+
+    // gentle floating particles (small twinkles)
+    function makeTwinkle(){const el = document.createElement('div');el.className='twinkle';el.style.left=Math.random()*100+'%';el.style.top=Math.random()*100+'%';el.style.opacity=0.8;el.style.transform='scale('+(0.4+Math.random()*1.2)+')';document.body.appendChild(el);setTimeout(()=>el.style.opacity=0,4000);setTimeout(()=>el.remove(),4500);}    
+    setInterval(makeTwinkle,800);
+
+    // Interaction and audio handling
+    const song = document.getElementById('song');
+    const playBtn = document.getElementById('playBtn');
+    const reveal = document.getElementById('reveal');
+    const heart = document.getElementById('heart');
+    let started=false;
+
+    function unlockAndPlay(){
+      if(started) return;
+      started=true;
+      // attempt play
+      const p = song.play();
+      if(p !== undefined){
+        p.catch(()=>{
+          // fallback: show play button if browser blocked
+          playBtn.textContent = 'Tap to allow audio';
+        });
+      }
+
+      // reveal message and animate
+      setTimeout(()=>{reveal.style.opacity=1;reveal.style.transform='translateY(0)';heart.style.transform='scale(1)';heart.style.opacity=1;},600);
+      // heart beat
+      let scaleUp=true;setInterval(()=>{heart.style.transform = scaleUp ? 'scale(1.15)' : 'scale(1)'; scaleUp=!scaleUp;},800);
+
+      // gentle background glow change
+      document.body.style.transition='background 3s ease';
+      document.body.style.background='radial-gradient(circle at 25% 10%, #0b2c4b 0%, #051125 30%, #02101a 100%)';
+
+      // small star burst around center
+      for(let i=0;i<18;i++){setTimeout(()=>{burstAt(window.innerWidth/2 + (Math.random()-0.5)*200, window.innerHeight/2 + (Math.random()-0.5)*120);}, i*80);}
+    }
+
+    function burstAt(x,y){const d=document.createElement('div');d.style.position='absolute';d.style.left=x+'px';d.style.top=y+'px';d.style.pointerEvents='none';d.style.fontSize=(8+Math.random()*18)+'px';d.style.opacity=1;d.textContent='✨';d.style.transform='translate(-50%,-50%) scale(0.6)';d.style.transition='transform 900ms ease-out, opacity 900ms';document.body.appendChild(d);setTimeout(()=>{d.style.transform='translate(-50%,-50%) scale(1.8)';d.style.opacity=0;},30);setTimeout(()=>d.remove(),1000);
+    }
+
+    // button & whole-screen tap
+    playBtn.addEventListener('click', (e)=>{e.stopPropagation();unlockAndPlay();});
+    document.body.addEventListener('click', ()=>{unlockAndPlay();});
+
+    // accessibility: allow keyboard
+    document.body.addEventListener('keydown', (e)=>{if(e.key==='Enter')unlockAndPlay();});
+
+    // Responsive adjustments
+    function safeResize(){if(window.innerWidth<420){document.querySelector('h1').style.fontSize='1.4rem'} }
+    window.addEventListener('resize',safeResize);
+    safeResize();
+
+    // If audio is not embedded yet, show hint to paste base64
+    if(song.src.includes('REPLACE_BASE64_HERE')){
+      playBtn.textContent='Insert audio into page to enable music';
+      playBtn.style.pointerEvents='none';
+      playBtn.style.opacity=0.9;
+    }
+  </script></body>
+</html>
